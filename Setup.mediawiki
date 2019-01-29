@@ -1,0 +1,56 @@
+Theoretically, you just download the executable and would be done with it, as a simple double click is enough to fire it up.
+But as people enjoy doing stuff automated (or loading whole addons like CBA), this will not be enough for everybody.
+
+In this page, you may learn how to actually load stuff like CBA into the VM and more.
+
+__TOC__
+
+=Example script to load methods from CfgFunctions=
+    private _cfgFunctions = configFile >> "CfgFunctions";
+    private _preStart = [];
+    private _preInit = [];
+    private _postInit = [];
+    for "_i" from 0 to count _cfgFunctions do
+    {
+        private _tagCfg = _cfgFunctions select _i;
+        private _tag = configName _tagCfg;
+        for "_j" from 0 to count _tagCfg do
+        {
+            private _subCfg = _tagCfg select _j;
+            for "_k" from 0 to count _subCfg do
+            {
+                private _cfg = _subCfg select _k;
+                private _name = configName _cfg;
+                private _path = getText (_cfg >> "file");
+                private _content = preprocessFile _path;
+                private _code = compile _content;
+                missionNamespace setVariable [
+                    format ["%1_fnc_%2", _tag, _name],
+                    _code
+                ];
+                if (getNumber (_cfg >> "PreStart") > 0) then {
+                    _preStart pushBack _code;
+                };
+                if (getNumber (_cfg >> "PreInit") > 0) then {
+                    _preInit pushBack _code;
+                };
+                if (getNumber (_cfg >> "PostInit") > 0) then {
+                    _postInit pushBack _code;
+                };
+            };
+        };
+    };
+    { "PreStart" call _x; } forEach _preStart;
+    { "PreInit" call _x; } forEach _preInit;
+    { "PostInit" call _x; } forEach _postInit;
+
+=Loading addons=
+# [https://github.com/SQFvm/vm/releases Download a release of the VM]
+# Either download the addon you want to include from their sources or extract the contents from the PBO and debinarize it.
+# Create a new folder
+# Put the VM release in there
+# Put the addon in there
+# Use `--load <PATH>` to allow the addon in file commands & `#include`. Example:<br/><code>--load ".\@CBA\Addons\hashes"</code>
+# ''Only if the addon has a namespace set using eg. $PBO_PREFIX$'' use `--virtual <PATH|VIRTUAL>` to map the virtual path to the actual path. Example:<br/><code>--virtual ".\@CBA\Addons\hashes|x\cba\addons\hashes"</code>
+# Load the actual config file using `--input-config <PATH>`. Example:<br/><code>--input-config ".\@CBA\Addons\hashes\config.cpp"</code>
+# Load a script to load stuff from the `CfgFunctions` class using the `--input-sqf <PATH>` command. Example:<br/><code>--input-sqf ".\cfgFunctions.sqf"</code>
